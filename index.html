@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>سیستەمی کرین و فرۆشتنی دۆلار</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{font-family:system-ui;background:#f3f3f3;padding:15px}
+h2{text-align:center}
+.box{background:#fff;padding:15px;border-radius:12px;margin-bottom:15px}
+input,select,button{width:100%;padding:12px;margin:6px 0;font-size:16px}
+button{border:none;border-radius:8px}
+.green{background:#4CAF50;color:white}
+.gray{background:#777;color:white}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{border:1px solid #ccc;padding:8px;text-align:center;font-size:14px}
+.profit{color:green;font-weight:bold}
+.loss{color:red;font-weight:bold}
+.del{background:#f44336;color:white;border:none;padding:5px 8px;border-radius:6px}
+</style>
+</head>
+
+<body>
+
+<h2>سیستەمی کرین و فرۆشتنی دۆلار</h2>
+
+<div class="box">
+<select id="type">
+<option value="buy">کرین</option>
+<option value="sell">فرۆشتن</option>
+</select>
+
+<input type="number" id="usd" placeholder="بڕی دۆلار (USD)">
+<input type="number" id="rate" placeholder="نرخی ١٠٠ دۆلار (دینار)">
+<button class="green" onclick="addTrade()">تۆمارکردن</button>
+</div>
+
+<div class="box">
+<h3>کۆی قازانج / زەرەر</h3>
+<p id="daily"></p>
+<p id="weekly"></p>
+<p id="monthly"></p>
+<p id="total"></p>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>بەروار</th>
+<th>جۆر</th>
+<th>USD</th>
+<th>نرخی ١٠٠</th>
+<th>قازانج / زەرەر</th>
+<th>سڕینەوە</th>
+</tr>
+</thead>
+<tbody id="list"></tbody>
+</table>
+
+<script>
+let trades = JSON.parse(localStorage.getItem("trades")||"[]");
+
+function addTrade(){
+  let type=document.getElementById("type").value;
+  let usd=+document.getElementById("usd").value;
+  let rate=+document.getElementById("rate").value;
+
+  if(usd<=0 || rate<=0){
+    alert("بڕی دۆلار و نرخ دروست بنووسە");
+    return;
+  }
+
+  let profit=0;
+  let last = trades.filter(t=>t.type!==type).slice(-1)[0];
+
+  if(last){
+    let diff = rate - last.rate;
+    profit = (usd/100) * (type==="buy" ? diff : -diff);
+  }
+
+  trades.push({
+    id:Date.now(),
+    date:new Date().toISOString(),
+    type,usd,rate,profit
+  });
+
+  save();
+}
+
+function del(id){
+  if(confirm("دڵنیایت لە سڕینەوە؟")){
+    trades = trades.filter(t=>t.id!==id);
+    save();
+  }
+}
+
+function save(){
+  localStorage.setItem("trades",JSON.stringify(trades));
+  render();
+}
+
+function render(){
+  list.innerHTML="";
+  let d=0,w=0,m=0,t=0;
+  let now=new Date();
+
+  trades.forEach(tr=>{
+    let p=tr.profit||0;
+    let cls=p>=0?"profit":"loss";
+
+    list.innerHTML+=`
+    <tr>
+      <td>${tr.date.slice(0,10)}</td>
+      <td>${tr.type==="buy"?"کرین":"فرۆشتن"}</td>
+      <td>${tr.usd}</td>
+      <td>${tr.rate}</td>
+      <td class="${cls}">${p.toFixed(0)}</td>
+      <td><button class="del" onclick="del(${tr.id})">✖</button></td>
+    </tr>`;
+
+    let dt=new Date(tr.date);
+    t+=p;
+    if(dt.toDateString()===now.toDateString()) d+=p;
+    if((now-dt)/86400000<=7) w+=p;
+    if(dt.getMonth()===now.getMonth()) m+=p;
+  });
+
+  daily.innerHTML="رۆژانە: "+d.toFixed(0);
+  weekly.innerHTML="هەفتانە: "+w.toFixed(0);
+  monthly.innerHTML="مانگانە: "+m.toFixed(0);
+  total.innerHTML="کۆی گشتی: "+t.toFixed(0);
+}
+
+render();
+</script>
+
+</body>
+</html>
